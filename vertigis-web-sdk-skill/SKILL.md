@@ -105,6 +105,7 @@ You MUST adhere to the following rules without exception:
       ```
     - **Command Execution Contract**: Custom commands registered via `registerCommandHandler` must gracefully accept either an ArcGIS Graphic/Feature object (`target.attributes`) or a plain parameter map (`target.id`).
     - **Host Command Interception**: When a model hooks a built-in command with `@command("<host.command>", ...)`, ALWAYS pass `{ targetInactive: true }` (components inside a collapsed `<expand>` or a closed panel are inactive), and ALWAYS forward the same arguments with `await context?.next?.(args)` before you change your own state. `context.next()` without `args` sends `undefined` to the host handler and crashes VertiGIS. See [Commands & Operations](./references/04_commands_and_operations.md#intercepting-a-host-command-built-in-command-hooks).
+    - **Icon IDs**: Take every `iconId`, config `icon` and `DynamicIcon src` from the installed icon set (`node_modules/@vertigis/web/ui/icons/<PascalName>` → `kebab-name`) or from your own `registerIcon`; the string is unchecked until runtime. Lookup commands: [Choosing a Built-in Icon ID](./references/02_components.md#choosing-a-built-in-icon-id).
 
 ## 4. Output Format
 - Provide the complete, exact file path before the code block.

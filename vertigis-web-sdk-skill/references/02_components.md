@@ -7,6 +7,7 @@
 - [2. Creating the React View (MUI + LayoutElement Required)](#2-creating-the-react-view-mui--layoutelement-required)
   - [Exposing Configuration Parameters & Web Designer Settings Schema Protocol](#-exposing-configuration-parameters--web-designer-settings-schema-protocol)
 - [3. Creating and Registering Custom SVG Icons](#3-creating-and-registering-custom-svg-icons)
+  - [Choosing a Built-in Icon ID](#choosing-a-built-in-icon-id)
 - [4. Styling and Theming Rules](#4-styling-and-theming-rules)
   - [4.1 Typography System](#41-typography-system)
   - [4.2 Color & Design Tokens System](#42-color--design-tokens-system)
@@ -491,6 +492,24 @@ export default function (registry: LibraryRegistry): void {
 ## 3. Creating and Registering Custom SVG Icons
 
 VertiGIS Studio Web SDK supports registering custom SVG icons for use in toolbars, menus, and components.
+
+### Choosing a Built-in Icon ID
+
+`iconId` (in `registerComponent` / `registerService`), `"icon"` / `"iconId"` in app config, and `DynamicIcon src` are plain strings looked up in the runtime icon registry. TypeScript checks none of them, so a wrong ID first shows up when the app runs (users report the app freezing). Look every ID up in the installed icon set:
+
+1. **The installed set is the source of truth.** Each built-in icon is a folder in `node_modules/@vertigis/web/ui/icons/`. The ID is the folder name in kebab-case: `Map` → `map`, `MapPin` → `map-pin`, `StationLocator` → `station-locator`, `CloudDownload` → `cloud-download`.
+2. **List or check IDs** from the project root:
+   ```bash
+   # every built-in icon ID
+   ls node_modules/@vertigis/web/ui/icons | grep -v '\.' | sed -E 's/([a-z0-9])([A-Z])/\1-\2/g' | tr 'A-Z' 'a-z'
+   # one ID exists? (kebab-case to folder name)
+   id=station-locator; test -d "node_modules/@vertigis/web/ui/icons/$(echo "$id" | sed -E 's/(^|-)([a-z0-9])/\U\2/g')" && echo ok || echo MISSING
+   ```
+   Search by meaning with `ls node_modules/@vertigis/web/ui/icons | grep -i <word>` (e.g. `photo`, `camera`, `globe`).
+3. **Runtime check** (also covers icons other libraries register): the registry is the `icon-registry` framework service (`FrameworkServiceType.ICON_REGISTRY`), a `Map<string, IconManifest>`; its keys are every valid ID. In Designer, the **Select Icon** picker shows the same set.
+4. **No good built-in match:** register your own icon (below) with an org-prefixed ID such as `myorg-camera-360`. Your library ships the ID and the icon together, so the ID cannot drift.
+
+Report the ID you chose and the folder that backs it (e.g. `photo` ← `ui/icons/Photo`).
 
 ### 1. Define Icon (`src/icons/CustomArrowIcon.tsx`)
 ```tsx
