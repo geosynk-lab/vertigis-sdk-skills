@@ -511,6 +511,8 @@ VertiGIS Studio Web SDK supports registering custom SVG icons for use in toolbar
 
 Report the ID you chose and the folder that backs it (e.g. `photo` ← `ui/icons/Photo`).
 
+The validator enforces this: `ICON_ID_UNKNOWN` (critical) reports any `iconId` or `DynamicIcon src` that is neither an installed icon nor registered by the library's own `registerIcon`. It skips projects without the icon set installed; set `"iconSet"` in `.vertigis-rules.json` if the icons live elsewhere.
+
 ### 1. Define Icon (`src/icons/CustomArrowIcon.tsx`)
 ```tsx
 import React from "react";

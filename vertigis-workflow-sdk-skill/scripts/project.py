@@ -5,6 +5,7 @@ Identical copy in both VertiGIS SDK skills.
 .vertigis-rules.json
     {
       "wrapperLibraries": ["@acme/ui"],
+      "iconSet": "node_modules/@vertigis/web/ui/icons",
       "overrides": [{"files": ["src/showcase/**"], "off": ["HARDCODED_COLOR"], "reason": "dev harness"}]
     }
     An override turns rules off for files matching its globs. Its reason is mandatory and every report lists
@@ -24,7 +25,8 @@ from pathlib import Path
 CONFIG_NAME = ".vertigis-rules.json"
 BASELINE_NAME = ".vertigis-baseline.json"
 DEFAULT_CONTRACT = "node_modules/@geosynk/vsw-ui/contract/components.json"
-EMPTY = {"wrapperLibraries": [], "overrides": [], "profile": None, "contract": None}
+DEFAULT_ICON_SET = "node_modules/@vertigis/web/ui/icons"
+EMPTY = {"wrapperLibraries": [], "overrides": [], "profile": None, "contract": None, "iconSet": DEFAULT_ICON_SET}
 
 # A profile is a named, reported override for a whole project type. "vsw-ui": an app whose UI comes only from
 # @geosynk/vsw-ui. vsw-ui builds and checks the tokens, theme and component styling once in its own CI, so these
@@ -59,7 +61,8 @@ def load_config(root: Path, catalog: dict) -> tuple[dict, list[str]]:
             continue
         overrides.append({"files": list(files), "off": set(off), "reason": reason, "hidden": 0})
     config = {"wrapperLibraries": list(data.get("wrapperLibraries", [])), "overrides": overrides,
-              "profile": data.get("profile"), "contract": None}
+              "profile": data.get("profile"), "contract": None,
+              "iconSet": data.get("iconSet") or DEFAULT_ICON_SET}
     problems += apply_profile(config, Path(root), data.get("contract") or DEFAULT_CONTRACT, catalog)
     return config, problems
 

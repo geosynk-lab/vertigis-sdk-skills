@@ -58,6 +58,7 @@ class Context:
     canonical: dict = field(default_factory=dict)
     violations: list = field(default_factory=list)
     single_file: bool = False
+    root: Path | None = None  # project folder; None when validating a single file
     config: dict = field(default_factory=lambda: {"wrapperLibraries": [], "overrides": [], "profile": None,
                                                   "contract": None})
 
@@ -264,7 +265,8 @@ def run(root: Path, catalog_path: Path, checks: list, baseline: Path | None = No
 
     sdk, catalog = load_catalog(catalog_path)
     files = collect_files(root)
-    ctx = Context(sdk, catalog, files, canonical_fallbacks(files), single_file=Path(root).is_file())
+    ctx = Context(sdk, catalog, files, canonical_fallbacks(files), single_file=Path(root).is_file(),
+                  root=Path(root) if Path(root).is_dir() else None)
     ctx.config, problems = project.load_config(root, catalog)
     for problem in problems:
         ctx.add_line("INVALID_SUPPRESSION", project.CONFIG_NAME, 1, problem)

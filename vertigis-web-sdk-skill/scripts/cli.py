@@ -8,6 +8,7 @@ from pathlib import Path
 
 import checks_arch
 import checks_css
+import checks_icons
 import checks_tokens
 import checks_tsx
 from engine import run
@@ -15,9 +16,10 @@ from project import BASELINE_NAME
 from report import RENDERERS, exit_code
 
 HERE = Path(__file__).resolve().parent
-CHECKS = checks_tsx.CHECKS + checks_css.CHECKS + checks_tokens.CHECKS + checks_arch.CHECKS
+CHECKS = (checks_tsx.CHECKS + checks_css.CHECKS + checks_tokens.CHECKS + checks_arch.CHECKS
+          + checks_icons.CHECKS)
 IMPLEMENTED = (checks_tsx.RULE_IDS | checks_css.RULE_IDS | checks_tokens.RULE_IDS | checks_arch.RULE_IDS
-               | {"INVALID_SUPPRESSION"})
+               | checks_icons.RULE_IDS | {"INVALID_SUPPRESSION"})
 
 
 def baseline_path(args) -> Path | None:
