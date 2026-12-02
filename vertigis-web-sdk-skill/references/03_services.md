@@ -138,3 +138,70 @@ export class DashboardWidgetModel extends ComponentModelBase {
     }
 }
 ```
+
+---
+
+## 4. Designer-Configurable Services
+
+A service whose settings belong in `app.json` (and in Designer under **Services**) extends `ConfigurableServiceBase`, not `ServiceBase`. Register it with an `itemType`, `isDesignerConfigurable: true` and the three Designer callbacks. Add `loadOnStartup: true` when it must act before any panel opens (adding a map layer, handling map clicks): component models are created only when their panel or dialog first opens.
+
+`src/services/StationService.ts`
+```ts fragment
+import type { Action } from "@vertigis/arcgis-extensions/support/Action";
+import type { ServiceModelProperties } from "@vertigis/web/models";
+import { ConfigurableServiceBase, serializable, type PropertyDefs } from "@vertigis/web/services";
+
+interface StationServiceProperties extends ServiceModelProperties {
+    itemId?: string;
+    targets?: unknown[];
+    fallback?: Action;
+}
+
+/** Copy to plain JSON, or undefined when the value refers back to itself. */
+function plain<T>(value: T): T | undefined {
+    try {
+        return value === undefined ? undefined : (JSON.parse(JSON.stringify(value)) as T);
+    } catch {
+        return undefined;
+    }
+}
+
+@serializable
+export class StationService extends ConfigurableServiceBase<StationServiceProperties> {
+    itemId = "";
+    targets: unknown[] = [];
+    fallback: Action | undefined;
+
+    protected override _getSerializableProperties(): PropertyDefs<StationServiceProperties> {
+        return {
+            ...super._getSerializableProperties(),
+            itemId: { serializeModes: ["initial"], default: "" },
+            // Values that came from Designer pickers are saved as plain JSON copies.
+            targets: { serializeModes: ["initial"], default: [], serialize: () => plain(this.targets) ?? [] },
+            fallback: { serializeModes: ["initial"], serialize: () => plain(this.fallback) },
+        };
+    }
+}
+```
+
+Settings types have value shapes of their own. Convert at the boundary in `getDesignerSettings` / `applyDesignerSettings`:
+
+| Setting `type` | Designer edits | Convert |
+| --- | --- | --- |
+| `"command"` | `CommandSettings` (`{ action, arguments }`), not a runnable `Action` | `args.utils.commandUtilities.actionToCommandSettings(action)` when reading, `commandSettingsToAction(settings)` when applying. A command chain is saved as `{ action: "designer-command-chain", arguments: { action: [...] } }`; runtime code that may meet an unconverted value turns it into the `action` array before calling `messages.command()`. |
+| `"integratedEditor"` with `editorLanguage: "json"` | A JSON value (array or object) | Return the value itself. `JSON.stringify` output is converted again and shows as one quoted string full of `\n` and `\"`. On apply, accept a value or text. |
+
+**Save plain JSON.** Designer saves the app config as JSON after every settings change. A saved property that refers back to itself (a live object handed back by a picker) fails the save with `TypeError: cyclic object value` in `_serializeItem`. Give such properties a `serialize` hook that returns a plain JSON copy, as above, and log the property's name when a copy is impossible.
+
+**Services read settings on the model.** `getDesignerSettings` reads `args.model.<property>`; `applyDesignerSettings` calls `applyServiceDesignerSettings(args)` first, then updates the model (for example through an `updateConfig()` method that also refreshes anything derived from the settings).
+
+### Keeping a layer out of identify
+
+When clicking a layer's features opens your own UI, take the layer out of identify so it does not also appear in identify results (map click identify and identify workflows). Identify skips a layer whose extension has `taskSettings.enableIdentify === false`:
+
+```ts fragment
+const extension = map.layerExtensions?.findByLayerId(layer.id);
+if (extension) extension.taskSettings.enableIdentify = false;
+```
+
+The extension appears a moment after the layer joins the map, so retry briefly (or watch `map.map.allLayers`) when it is not there yet.
