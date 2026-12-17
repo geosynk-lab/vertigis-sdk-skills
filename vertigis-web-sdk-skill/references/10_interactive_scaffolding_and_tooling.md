@@ -101,7 +101,7 @@ STYLE_AUDIT_REPORT=1 STYLE_AUDIT_FILE=src/components/MyWidget npx vitest run src
 
 ## 3. HTTPS Certificate Generation (OpenSSL)
 
-VertiGIS Studio Web development requires running the local dev server over HTTPS (port 3000).
+VertiGIS Studio Web development requires running the local dev server over HTTPS (port 3001, or `PORT`).
 
 ### Option A — Generate Self-Signed Certificate via OpenSSL
 ```bash
@@ -123,17 +123,28 @@ Configure `package.json`:
 
 ## 4. Helper Scripts Templates
 
-### `start.bat` (Windows Port 3000 Killer & Starter)
+### `start.bat` (Windows Dev Server Starter)
+Same behavior as `start.sh` below. Do not use `call :label` here: `cmd` can miss labels in files with LF line endings.
 ```cmd
 @echo off
-set PORT=3000
-echo Checking if port %PORT% is in use...
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr :%PORT%') do (
-    echo Killing stale process on port %PORT% (PID: %%a)...
-    taskkill /F /PID %%a >nul 2>&1
+setlocal enabledelayedexpansion
+set "REQUESTED_PORT=!PORT!"
+set "PORT_CANDIDATES=!PORT!"
+set "PORT="
+if not defined REQUESTED_PORT (
+    set "PORT_CANDIDATES=3001"
+    for /l %%P in (3000,1,3099) do set "PORT_CANDIDATES=!PORT_CANDIDATES! %%P"
 )
-echo Starting VertiGIS Web SDK development server...
-npm start
+for %%P in (!PORT_CANDIDATES!) do if not defined PORT (
+    node -e "const p = +process.argv[1]; p > 0 || process.exit(1); require('net').createServer().once('error', () => process.exit(1)).listen(p, '0.0.0.0', () => process.exit(0))" %%P 2>nul
+    if not errorlevel 1 set "PORT=%%P"
+)
+if not defined PORT (
+    echo [ERROR] Port !REQUESTED_PORT! is not available. Set PORT to a free port.
+    exit /b 1
+)
+echo Starting VertiGIS Web SDK development server on https://localtest.me:!PORT!
+call npm start
 ```
 
 ### `build.bat` (Windows Build Script)
@@ -148,17 +159,30 @@ if %ERRORLEVEL% EQU 0 (
 )
 ```
 
-### `start.sh` (Linux / macOS Port 3000 Killer & Starter)
+### `start.sh` (Linux / macOS Dev Server Starter)
+If `PORT` is set, the script uses exactly that port and fails if it is taken. Otherwise it uses 3001 (the port registered for ArcGIS sign-in), or the first free port from 3000 up. It must never stop other processes: another project can be running on the port. `vertigis-web-sdk start` reads `PORT`; if `webpack.config.js` sets `devServer.port`, use `process.env.PORT || 3001` there.
 ```bash
-#!/bin/bash
-PORT=3000
-echo "Checking if port $PORT is in use..."
-PID=$(lsof -ti :$PORT)
-if [ ! -z "$PID" ]; then
-    echo "Killing stale process on port $PORT (PID: $PID)..."
-    kill -9 $PID 2>/dev/null
+#!/usr/bin/env bash
+set -euo pipefail
+port_free() {
+    node -e 'require("net").createServer().once("error", () => process.exit(1)).listen(+process.argv[1], "0.0.0.0", () => process.exit(0))' "$1" 2>/dev/null
+}
+if [ -n "${PORT:-}" ]; then
+    if ! port_free "$PORT"; then
+        echo "[ERROR] Port $PORT is not available. Set PORT to a free port." >&2
+        exit 1
+    fi
+else
+    for PORT in 3001 {3000..3099} ""; do
+        if [ -z "$PORT" ] || port_free "$PORT"; then break; fi
+    done
+    if [ -z "$PORT" ]; then
+        echo "[ERROR] No free port from 3000 to 3099. Set PORT to a free port." >&2
+        exit 1
+    fi
 fi
-echo "Starting VertiGIS Web SDK development server..."
+export PORT
+echo "Starting VertiGIS Web SDK development server on https://localtest.me:$PORT"
 npm start
 ```
 

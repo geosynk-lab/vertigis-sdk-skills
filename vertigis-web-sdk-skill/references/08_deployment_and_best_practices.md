@@ -188,7 +188,7 @@ When deploying a custom extension library to production environments (such as on
           ? {}
           : {
                 devServer: {
-                    port: 3001,
+                    port: process.env.PORT || 3001,
                     allowedHosts: "all",
                 },
             }),

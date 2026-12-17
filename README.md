@@ -78,7 +78,7 @@ If the workspace is uninitialized, the agent conducts a focused questionnaire to
 - **Extension Type**: Clarifies whether you are targeting Web Components, Web Services, Workflow Activities, or Custom Form Elements.
 - **Naming & Namespace**: Establishes unique namespaces (e.g. `myorg.custom`), category groupings, and display names for VertiGIS Designer.
 - **HTTPS SSL Setup**: Offers to generate local self-signed SSL certificates via OpenSSL (`openssl req -x509 -newkey rsa:2048 ...`) or configure paths to your organization's certificates.
-- **Port Management Scripts**: Automatically creates `start.bat` / `start.sh` (which kills any lingering processes occupying dev ports 3000 or 5000 using `netstat`/`taskkill` before running `npm start`) and `build.bat` / `build.sh`.
+- **Port Management Scripts**: Automatically creates `start.bat` / `start.sh` (Web: uses `PORT`, or 3001, or the first free port from 3000 up, and never stops other processes; Workflow: frees port 5000 first) that run `npm start`, and `build.bat` / `build.sh`.
 
 ---
 

@@ -122,7 +122,7 @@ When the user triggers this skill or enters `initiate`:
    - Ask for extension type (Component vs Service) and custom namespace.
    - Configure `AGENTS.md` directives via `initiate_agents_md.py`.
    - Ask for HTTPS Certificate strategy (generate with OpenSSL vs custom paths).
-   - Generate `start.bat` / `start.sh` (which kills stale port 3000 processes and runs `npm start`) and `build.bat` / `build.sh`.
+   - Generate `start.bat` / `start.sh` (which uses `PORT`, or 3001, or the first free port from 3000 up, never stops other processes, and runs `npm start`) and `build.bat` / `build.sh`.
 
 ---
 
